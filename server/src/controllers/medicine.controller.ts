@@ -3,6 +3,19 @@ import { Op } from 'sequelize';
 import Medicine from '../models/Medicine';
 import { AuthRequest } from '../middleware/auth';
 
+export const uploadMedicineImage = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.file) {
+      res.status(400).json({ success: false, message: 'No file uploaded' });
+      return;
+    }
+    const imageUrl = `/uploads/${req.file.filename}`;
+    res.json({ success: true, data: { url: imageUrl } });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 export const getMedicines = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { search, category, page = '1', limit = '12' } = req.query;

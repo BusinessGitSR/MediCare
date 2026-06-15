@@ -4,11 +4,12 @@ import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import api from '@/lib/api';
-import { getDoctorImage } from '@/lib/doctorImages';
+import { getDoctorImage, getImageUrl } from '@/lib/doctorImages';
 import { useSearchParams } from 'next/navigation';
 
 interface Doctor {
-  _id: string;
+  id: number;
+  _id?: string;
   user: { name: string; avatar: string; email: string };
   specialization: string;
   experience: number;
@@ -91,10 +92,10 @@ function DoctorsContent() {
 
   const sortedDoctors = [...doctors].sort((a, b) => {
     switch (sortBy) {
-      case 'rating': return (b.rating || 0) - (a.rating || 0);
+      case 'rating': return (Number(b.rating) || 0) - (Number(a.rating) || 0);
       case 'experience': return b.experience - a.experience;
-      case 'fee-low': return a.consultationFee - b.consultationFee;
-      case 'fee-high': return b.consultationFee - a.consultationFee;
+      case 'fee-low': return Number(a.consultationFee) - Number(b.consultationFee);
+      case 'fee-high': return Number(b.consultationFee) - Number(a.consultationFee);
       case 'reviews': return (b.totalReviews || 0) - (a.totalReviews || 0);
       default: return 0;
     }
@@ -213,7 +214,7 @@ function DoctorsContent() {
         ) : viewMode === 'grid' ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
             {sortedDoctors.map((doc, idx) => (
-              <div key={doc._id} className="bg-white rounded-2xl border border-gray-100 hover:shadow-xl hover:border-primary-200 transition-all overflow-hidden group">
+              <div key={doc.id || doc._id} className="bg-white rounded-2xl border border-gray-100 hover:shadow-xl hover:border-primary-200 transition-all overflow-hidden group">
                 <div className="relative">
                   <div className="h-2 bg-gradient-to-r from-primary-500 to-blue-500"></div>
                   {doc.isAvailable && (
@@ -226,7 +227,7 @@ function DoctorsContent() {
                   <div className="flex items-start space-x-4">
                     <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-primary-50 shadow-sm">
                       <Image
-                        src={doc.user?.avatar || getDoctorImage(doc._id)}
+                        src={getImageUrl(doc.user?.avatar) || getDoctorImage(doc.id || doc._id)}
                         alt={doc.user?.name || 'Doctor'}
                         width={64}
                         height={64}
@@ -255,16 +256,16 @@ function DoctorsContent() {
                     <div className="flex items-center space-x-1.5">
                       <div className="flex">
                         {[1, 2, 3, 4, 5].map((star) => (
-                          <svg key={star} className={`w-4 h-4 ${star <= Math.round(doc.rating || 0) ? 'text-yellow-400' : 'text-gray-200'}`} fill="currentColor" viewBox="0 0 20 20">
+                          <svg key={star} className={`w-4 h-4 ${star <= Math.round(Number(doc.rating) || 0) ? 'text-yellow-400' : 'text-gray-200'}`} fill="currentColor" viewBox="0 0 20 20">
                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                           </svg>
                         ))}
                       </div>
-                      <span className="text-sm font-semibold">{doc.rating?.toFixed(1) || 'New'}</span>
+                      <span className="text-sm font-semibold">{doc.rating ? Number(doc.rating).toFixed(1) : 'New'}</span>
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-gray-400">Fee</p>
-                      <p className="text-lg font-bold text-primary-600">৳{doc.consultationFee}</p>
+                      <p className="text-lg font-bold text-primary-600">৳{Number(doc.consultationFee).toLocaleString()}</p>
                     </div>
                   </div>
 
@@ -278,10 +279,10 @@ function DoctorsContent() {
                 </div>
 
                 <div className="border-t border-gray-100 px-6 py-3 flex space-x-2 bg-gray-50/50">
-                  <Link href={`/doctors/${doc._id}`} className="flex-1 text-center py-2.5 text-sm font-semibold text-primary-600 hover:bg-primary-50 rounded-xl transition-colors">
+                  <Link href={`/doctors/${doc.id || doc._id}`} className="flex-1 text-center py-2.5 text-sm font-semibold text-primary-600 hover:bg-primary-50 rounded-xl transition-colors">
                     Profile
                   </Link>
-                  <Link href={`/doctors/${doc._id}?action=book`} className="flex-1 text-center py-2.5 text-sm font-semibold bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors shadow-sm">
+                  <Link href={`/doctors/${doc.id || doc._id}?action=book`} className="flex-1 text-center py-2.5 text-sm font-semibold bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors shadow-sm">
                     Book Now
                   </Link>
                 </div>
@@ -292,12 +293,12 @@ function DoctorsContent() {
           /* List View */
           <div className="space-y-4">
             {sortedDoctors.map((doc, idx) => (
-              <div key={doc._id} className="bg-white rounded-2xl border border-gray-100 hover:shadow-lg hover:border-primary-200 transition-all overflow-hidden group">
+              <div key={doc.id || doc._id} className="bg-white rounded-2xl border border-gray-100 hover:shadow-lg hover:border-primary-200 transition-all overflow-hidden group">
                 <div className="flex flex-col sm:flex-row">
                   <div className="flex-shrink-0 p-6 sm:pr-0">
                     <div className="w-20 h-20 rounded-xl overflow-hidden bg-primary-50 shadow-sm mx-auto sm:mx-0">
                       <Image
-                        src={doc.user?.avatar || getDoctorImage(doc._id)}
+                        src={getImageUrl(doc.user?.avatar) || getDoctorImage(doc.id || doc._id)}
                         alt={doc.user?.name || 'Doctor'}
                         width={80}
                         height={80}
@@ -319,7 +320,7 @@ function DoctorsContent() {
                       </div>
                       <div className="text-right flex-shrink-0">
                         <p className="text-xs text-gray-400">Consultation Fee</p>
-                        <p className="text-2xl font-bold text-primary-600">৳{doc.consultationFee}</p>
+                        <p className="text-2xl font-bold text-primary-600">৳{Number(doc.consultationFee).toLocaleString()}</p>
                       </div>
                     </div>
 
@@ -327,12 +328,12 @@ function DoctorsContent() {
                       <div className="flex items-center space-x-1">
                         <div className="flex">
                           {[1, 2, 3, 4, 5].map((star) => (
-                            <svg key={star} className={`w-3.5 h-3.5 ${star <= Math.round(doc.rating || 0) ? 'text-yellow-400' : 'text-gray-200'}`} fill="currentColor" viewBox="0 0 20 20">
+                            <svg key={star} className={`w-3.5 h-3.5 ${star <= Math.round(Number(doc.rating) || 0) ? 'text-yellow-400' : 'text-gray-200'}`} fill="currentColor" viewBox="0 0 20 20">
                               <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                             </svg>
                           ))}
                         </div>
-                        <span className="font-semibold">{doc.rating?.toFixed(1) || 'New'}</span>
+                        <span className="font-semibold">{doc.rating ? Number(doc.rating).toFixed(1) : 'New'}</span>
                         <span className="text-gray-400">({doc.totalReviews} reviews)</span>
                       </div>
                       <span className="text-gray-300">|</span>
@@ -350,10 +351,10 @@ function DoctorsContent() {
                     )}
                   </div>
                   <div className="flex sm:flex-col items-center justify-center gap-2 p-6 sm:border-l border-t sm:border-t-0 border-gray-100 bg-gray-50/50 sm:w-40">
-                    <Link href={`/doctors/${doc._id}`} className="flex-1 sm:w-full text-center py-2.5 text-sm font-semibold text-primary-600 hover:bg-primary-50 rounded-xl transition-colors border border-primary-200">
+                    <Link href={`/doctors/${doc.id || doc._id}`} className="flex-1 sm:w-full text-center py-2.5 text-sm font-semibold text-primary-600 hover:bg-primary-50 rounded-xl transition-colors border border-primary-200">
                       View Profile
                     </Link>
-                    <Link href={`/doctors/${doc._id}?action=book`} className="flex-1 sm:w-full text-center py-2.5 text-sm font-semibold bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors shadow-sm">
+                    <Link href={`/doctors/${doc.id || doc._id}?action=book`} className="flex-1 sm:w-full text-center py-2.5 text-sm font-semibold bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors shadow-sm">
                       Book Now
                     </Link>
                   </div>

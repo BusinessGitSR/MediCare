@@ -36,9 +36,9 @@ class Prescription extends Model<PrescriptionAttributes, PrescriptionCreationAtt
 Prescription.init(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    appointmentId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'appointments', key: 'id' } },
-    patientId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
-    doctorId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
+    appointmentId: { type: DataTypes.INTEGER, allowNull: false },
+    patientId: { type: DataTypes.INTEGER, allowNull: false },
+    doctorId: { type: DataTypes.INTEGER, allowNull: false },
     diagnosis: { type: DataTypes.TEXT, allowNull: false },
     symptoms: { type: DataTypes.TEXT, defaultValue: '[]' },
     medicines: { type: DataTypes.TEXT, allowNull: false, defaultValue: '[]' },

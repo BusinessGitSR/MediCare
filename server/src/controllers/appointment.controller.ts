@@ -45,7 +45,11 @@ const includeUsers = [
 export const createAppointment = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { doctorId, appointmentDate, timeSlot, type, notes } = req.body;
-    const doctor = await Doctor.findOne({ where: { userId: doctorId } });
+    // Support both Doctor primary key and userId for flexibility
+    let doctor = await Doctor.findByPk(doctorId);
+    if (!doctor) {
+      doctor = await Doctor.findOne({ where: { userId: doctorId } });
+    }
     if (!doctor) { res.status(404).json({ success: false, message: 'Doctor not found' }); return; }
 
     const finalTimeSlot = type === 'recorded-video' ? { start: 'Flexible', end: 'Flexible' } : timeSlot;

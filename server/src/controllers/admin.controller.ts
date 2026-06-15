@@ -142,10 +142,34 @@ export const getUserDoctorProfile = async (req: AuthRequest, res: Response): Pro
 
 export const updateUserDoctorProfile = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
+    const { name, email, avatar, specialization, qualification, experience, consultationFee, bio, isAvailable } = req.body;
+    // Update User fields
+    const userUpdate: any = {};
+    if (name) userUpdate.name = name;
+    if (email) userUpdate.email = email;
+    if (avatar) userUpdate.avatar = avatar;
+    if (Object.keys(userUpdate).length > 0) {
+      await User.update(userUpdate, { where: { id: req.params.id } });
+    }
+    // Update Doctor fields
     const doctor = await Doctor.findOne({ where: { userId: req.params.id } });
     if (!doctor) { res.status(404).json({ success: false, message: 'Doctor profile not found' }); return; }
-    await doctor.update(req.body);
-    res.json({ success: true, data: doctor });
+    const docUpdate: any = {};
+    if (specialization) docUpdate.specialization = specialization;
+    if (qualification) docUpdate.qualification = qualification;
+    if (experience !== undefined) docUpdate.experience = experience;
+    if (consultationFee !== undefined) docUpdate.consultationFee = consultationFee;
+    if (bio) docUpdate.bio = bio;
+    if (isAvailable !== undefined) docUpdate.isAvailable = isAvailable;
+    if (Object.keys(docUpdate).length > 0) {
+      await doctor.update(docUpdate);
+    }
+    // Return updated doctor with user
+    const updatedDoctor = await Doctor.findOne({
+      where: { userId: req.params.id },
+      include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email', 'phone', 'avatar', 'isActive'] }],
+    });
+    res.json({ success: true, data: updatedDoctor });
   } catch (error: any) { res.status(500).json({ success: false, message: error.message }); }
 };
 

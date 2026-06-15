@@ -40,8 +40,8 @@ class Order extends Model<OrderAttributes, OrderCreationAttributes> implements O
 Order.init(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    patientId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
-    prescriptionId: { type: DataTypes.INTEGER, allowNull: true, references: { model: 'prescriptions', key: 'id' } },
+    patientId: { type: DataTypes.INTEGER, allowNull: false },
+    prescriptionId: { type: DataTypes.INTEGER, allowNull: true },
     items: { type: DataTypes.TEXT, allowNull: false, defaultValue: '[]' },
     totalAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
     discountAmount: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0 },

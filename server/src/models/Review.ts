@@ -28,9 +28,9 @@ class Review extends Model<ReviewAttributes, ReviewCreationAttributes> implement
 Review.init(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    patientId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
-    doctorId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
-    appointmentId: { type: DataTypes.INTEGER, allowNull: false, unique: true, references: { model: 'appointments', key: 'id' } },
+    patientId: { type: DataTypes.INTEGER, allowNull: false },
+    doctorId: { type: DataTypes.INTEGER, allowNull: false },
+    appointmentId: { type: DataTypes.INTEGER, allowNull: false, unique: true },
     rating: { type: DataTypes.INTEGER, allowNull: false, validate: { min: 1, max: 5 } },
     comment: { type: DataTypes.TEXT, defaultValue: '' },
     isApproved: { type: DataTypes.BOOLEAN, defaultValue: true },

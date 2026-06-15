@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import api from '@/lib/api';
+import { getImageUrl } from '@/lib/doctorImages';
 
 interface Stats {
   users: number; doctors: number; appointments: number; medicines: number;
@@ -104,7 +105,7 @@ export default function AdminDashboardPage() {
         await api.post('/admin/doctors', formData);
         fetchDoctors(); fetchStats();
       } else if (modalType === 'editDoctor') {
-        await api.put(`/admin/users/${editItem.user?._id || editItem.user}/doctor-profile`, formData);
+        await api.put(`/admin/users/${editItem.user?.id || editItem.user?._id || editItem.user}/doctor-profile`, formData);
         fetchDoctors();
       } else if (modalType === 'addMedicine') {
         await api.post('/admin/medicines', formData);
@@ -236,8 +237,8 @@ export default function AdminDashboardPage() {
     try {
       const fd = new FormData();
       fd.append('image', file);
-      const userId = formData.user?._id || formData.user;
-      if (userId) fd.append('userId', userId);
+      const userId = formData.user?.id || formData.user?._id || formData.user;
+      if (userId) fd.append('userId', String(userId));
       const r = await api.post('/admin/doctors/upload-image', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       setFormData(prev => ({
         ...prev,
@@ -348,7 +349,7 @@ export default function AdminDashboardPage() {
                       { label: 'Medicines', value: stats.medicines, icon: '💊', color: 'from-orange-500 to-orange-600' },
                       { label: 'Orders', value: stats.orders, icon: '🛒', color: 'from-pink-500 to-pink-600' },
                       { label: 'Reviews', value: stats.reviews, icon: '⭐', color: 'from-amber-500 to-amber-600' },
-                      { label: 'Revenue', value: `৳${stats.revenue?.toLocaleString() || 0}`, icon: '💰', color: 'from-emerald-500 to-emerald-600' },
+                      { label: 'Revenue', value: `৳${stats.revenue ? Number(stats.revenue).toLocaleString() : 0}`, icon: '💰', color: 'from-emerald-500 to-emerald-600' },
                     ].map(s => (
                       <div key={s.label} className="bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow">
                         <div className={`h-1.5 bg-gradient-to-r ${s.color}`}></div>
@@ -413,7 +414,7 @@ export default function AdminDashboardPage() {
                       <div key={doc._id} className="bg-white rounded-2xl border border-gray-100 p-5 hover:shadow-lg transition-shadow">
                         <div className="flex items-start space-x-3 mb-4">
                           {doc.user?.avatar ? (
-                            <img src={doc.user.avatar} alt={doc.user?.name} className="w-14 h-14 rounded-2xl object-cover flex-shrink-0 border-2 border-blue-200 shadow-sm" />
+                            <img src={getImageUrl(doc.user.avatar)} alt={doc.user?.name} className="w-14 h-14 rounded-2xl object-cover flex-shrink-0 border-2 border-blue-200 shadow-sm" />
                           ) : (
                             <div className="w-14 h-14 bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl flex items-center justify-center text-blue-700 font-bold text-xl flex-shrink-0">{doc.user?.name?.charAt(0) || 'D'}</div>
                           )}
@@ -427,7 +428,7 @@ export default function AdminDashboardPage() {
                         <div className="grid grid-cols-3 gap-2 text-center mb-4">
                           <div className="bg-gray-50 rounded-xl p-2"><p className="text-lg font-bold text-gray-900">{doc.experience}</p><p className="text-[10px] text-gray-400">Years Exp</p></div>
                           <div className="bg-gray-50 rounded-xl p-2"><p className="text-lg font-bold text-blue-600">৳{doc.consultationFee}</p><p className="text-[10px] text-gray-400">Fee</p></div>
-                          <div className="bg-gray-50 rounded-xl p-2"><p className="text-lg font-bold text-amber-600">{doc.rating?.toFixed(1) || '0.0'}</p><p className="text-[10px] text-gray-400">Rating</p></div>
+                          <div className="bg-gray-50 rounded-xl p-2"><p className="text-lg font-bold text-amber-600">{doc.rating ? Number(doc.rating).toFixed(1) : '0.0'}</p><p className="text-[10px] text-gray-400">Rating</p></div>
                         </div>
                         <div className="flex gap-2">
                           <button onClick={() => openModal('editDoctor', doc)} className="flex-1 py-2 bg-blue-50 text-blue-700 rounded-xl text-xs font-semibold hover:bg-blue-100 transition-colors">✏️ Edit</button>
@@ -951,7 +952,7 @@ export default function AdminDashboardPage() {
                       <div className="flex items-center gap-4">
                         {(formData.avatar || formData.user?.avatar) ? (
                           <div className="relative group">
-                            <img src={formData.avatar || formData.user?.avatar} alt="Doctor" className="w-20 h-20 rounded-2xl object-cover border-2 border-blue-200 shadow-sm" />
+                            <img src={getImageUrl(formData.avatar || formData.user?.avatar)} alt="Doctor" className="w-20 h-20 rounded-2xl object-cover border-2 border-blue-200 shadow-sm" />
                             <button onClick={() => setFormData(prev => ({ ...prev, avatar: '', user: typeof prev.user === 'object' ? { ...prev.user, avatar: '' } : prev.user }))} className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">×</button>
                           </div>
                         ) : (

@@ -106,7 +106,7 @@ export default function PrescriptionsPage() {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Prescription - ${prescription._id?.slice(-8)?.toUpperCase()}</title>
+        <title>Prescription - ${String(prescription._id || '').slice(-8).toUpperCase()}</title>
         <style>
           body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 40px; color: #333; }
           .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2563eb; padding-bottom: 20px; margin-bottom: 30px; }
@@ -137,7 +137,7 @@ export default function PrescriptionsPage() {
             <p style="margin:4px 0 0 0; color:#666; font-size:13px;">Telemedicine Platform</p>
           </div>
           <div style="text-align:right">
-            <div class="prescription-id">Rx #${prescription._id?.slice(-8)?.toUpperCase()}</div>
+            <div class="prescription-id">Rx #${String(prescription._id || '').slice(-8).toUpperCase()}</div>
             <div style="font-size:13px; color:#666;">${new Date(prescription.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</div>
           </div>
         </div>
@@ -334,7 +334,7 @@ export default function PrescriptionsPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-bold text-gray-900 text-lg">{prescription.diagnosis}</h3>
                           <span className="px-2.5 py-0.5 bg-primary-50 text-primary-700 rounded-full text-xs font-medium">
-                            Rx #{prescription._id?.slice(-6)?.toUpperCase()}
+                            Rx #{String(prescription._id || '').slice(-6).toUpperCase()}
                           </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-3 mt-1.5 text-sm text-gray-500">
@@ -422,7 +422,7 @@ export default function PrescriptionsPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-xl font-bold">Prescription Details</h2>
-                    <p className="text-primary-200 text-sm mt-0.5">Rx #{selectedPrescription._id?.slice(-6)?.toUpperCase()}</p>
+                    <p className="text-primary-200 text-sm mt-0.5">Rx #{String(selectedPrescription._id || '').slice(-6).toUpperCase()}</p>
                   </div>
                   <button onClick={() => setShowModal(false)} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -558,13 +558,21 @@ export default function PrescriptionsPage() {
                 )}
 
                 {/* Uploaded Test Results */}
-                {(selectedPrescription as any).testResults?.length > 0 && (
+                {(() => {
+                  let tr = (selectedPrescription as any).testResults;
+                  if (typeof tr === 'string') { try { tr = JSON.parse(tr); } catch { tr = null; } }
+                  return Array.isArray(tr) && tr.length > 0;
+                })() && (
                   <div>
                     <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-2 flex items-center space-x-2">
                       <span>📎</span><span>Uploaded Test Results</span>
                     </h3>
                     <div className="space-y-2">
-                      {(selectedPrescription as any).testResults.map((result: any, idx: number) => (
+                      {(() => {
+                        let tr = (selectedPrescription as any).testResults;
+                        if (typeof tr === 'string') { try { tr = JSON.parse(tr); } catch { tr = []; } }
+                        return Array.isArray(tr) ? tr : [];
+                      })().map((result: any, idx: number) => (
                         <div key={idx} className="flex items-center justify-between bg-teal-50 rounded-xl p-3 border border-teal-100">
                           <div className="flex items-center space-x-3">
                             <span className="text-xl">{result.fileName?.endsWith('.pdf') ? '📄' : '🖼️'}</span>

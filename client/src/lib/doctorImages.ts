@@ -1,6 +1,17 @@
 // Consistent doctor avatar mapping based on doctor ID
 // Each doctor gets a unique, permanent avatar based on their database ID
 
+const API_SERVER = process.env.NEXT_PUBLIC_API_URL?.replace('/api/v1', '') || 'http://localhost:5000';
+
+/**
+ * Resolve image URLs: prefix relative /uploads/ paths with the API server URL
+ */
+export function getImageUrl(url: string | undefined | null): string {
+  if (!url) return '';
+  if (url.startsWith('http')) return url;
+  return `${API_SERVER}${url}`;
+}
+
 const doctorImages = [
   'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=200&h=200&fit=crop',  // Male doctor 1
   'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=200&h=200&fit=crop',  // Female doctor 1
@@ -25,8 +36,10 @@ function hashId(id: string): number {
   return Math.abs(hash);
 }
 
-export function getDoctorImage(doctorId: string): string {
-  const index = hashId(doctorId) % doctorImages.length;
+export function getDoctorImage(doctorId: string | number | undefined | null): string {
+  if (!doctorId) return doctorImages[0];
+  const id = String(doctorId);
+  const index = hashId(id) % doctorImages.length;
   return doctorImages[index];
 }
 

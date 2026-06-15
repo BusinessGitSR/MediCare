@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
 import api from '@/lib/api';
+import { getImageUrl } from '@/lib/doctorImages';
 import Link from 'next/link';
 
 export default function ProfilePage() {
@@ -71,7 +72,7 @@ export default function ProfilePage() {
     }
   };
 
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     
@@ -80,12 +81,20 @@ export default function ProfilePage() {
       return;
     }
     
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64 = reader.result as string;
-      setAvatar(base64);
-    };
-    reader.readAsDataURL(file);
+    // Upload file to server immediately
+    try {
+      const formData = new FormData();
+      formData.append('avatar', file);
+      const res = await api.post('/auth/upload-avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const newAvatarUrl = res.data.data.url;
+      setAvatar(newAvatarUrl);
+      updateUser({ ...user!, avatar: newAvatarUrl });
+      setMessage({ type: 'success', text: 'Profile picture updated!' });
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.response?.data?.message || 'Failed to upload image' });
+    }
   };
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
@@ -94,8 +103,8 @@ export default function ProfilePage() {
     setMessage({ type: '', text: '' });
     
     try {
-      const res = await api.put('/auth/profile', { name, phone, avatar });
-      updateUser({ ...user!, name, phone, avatar });
+      const res = await api.put('/auth/profile', { name, phone });
+      updateUser({ ...user!, name, phone });
       setMessage({ type: 'success', text: 'Profile updated successfully!' });
     } catch (err: any) {
       setMessage({ type: 'error', text: err.response?.data?.message || 'Failed to update profile' });
@@ -165,6 +174,8 @@ export default function ProfilePage() {
 
   const allDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+  const getInitials = (name: string) => name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -177,8 +188,6 @@ export default function ProfilePage() {
       </div>
     );
   }
-
-  const getInitials = (name: string) => name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
   const tabs = [
     { id: 'profile', label: 'Profile Info', icon: '👤' },
@@ -195,7 +204,7 @@ export default function ProfilePage() {
             <div className="relative group">
               <div className="w-24 h-24 rounded-full overflow-hidden bg-white/20 border-4 border-white/30 flex items-center justify-center">
                 {avatar ? (
-                  <Image src={avatar} alt={name} width={96} height={96} className="w-full h-full object-cover" />
+                  <img src={getImageUrl(avatar)} alt={name} width={96} height={96} className="w-full h-full object-cover" />
                 ) : (
                   <span className="text-3xl font-bold text-white">{getInitials(name)}</span>
                 )}
@@ -258,7 +267,7 @@ export default function ProfilePage() {
                 <div className="relative group">
                   <div className="w-24 h-24 rounded-full overflow-hidden bg-gray-100 border-2 border-gray-200 flex items-center justify-center">
                     {avatar ? (
-                      <Image src={avatar} alt={name} width={96} height={96} className="w-full h-full object-cover" />
+                      <img src={getImageUrl(avatar)} alt={name} className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-2xl font-bold text-gray-400">{getInitials(name)}</span>
                     )}
@@ -415,7 +424,7 @@ export default function ProfilePage() {
                 <div className="flex items-center space-x-4 p-4 bg-yellow-50 rounded-xl border border-yellow-200">
                   <span className="text-2xl">⭐</span>
                   <div>
-                    <p className="text-sm font-semibold text-yellow-800">Rating: {doctorProfile.rating.toFixed(1)} / 5.0</p>
+                    <p className="text-sm font-semibold text-yellow-800">Rating: {Number(doctorProfile.rating).toFixed(1)} / 5.0</p>
                     <p className="text-xs text-yellow-600">{doctorProfile.totalReviews} total reviews</p>
                   </div>
                 </div>

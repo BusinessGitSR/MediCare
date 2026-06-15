@@ -141,12 +141,31 @@ export const getMe = async (req: AuthRequest, res: Response): Promise<void> => {
 };
 
 export const updateProfile = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const { name, phone, avatar } = req.body;
+try {
+    const { name, phone } = req.body;
     const user = await User.findByPk(req.userId);
     if (!user) { res.status(404).json({ success: false, message: 'User not found' }); return; }
-    await user.update({ name, phone, avatar });
+    const updateData: any = {};
+    if (name !== undefined) updateData.name = name;
+    if (phone !== undefined) updateData.phone = phone;
+    // Don't save base64 data to avatar — use /auth/upload-avatar instead
+    await user.update(updateData);
     res.json({ success: true, data: user });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const uploadAvatar = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.file) {
+      res.status(400).json({ success: false, message: 'No file uploaded' });
+      return;
+    }
+    const avatarUrl = `/uploads/${req.file.filename}`;
+    await User.update({ avatar: avatarUrl }, { where: { id: req.userId } });
+    const updatedUser = await User.findByPk(req.userId);
+    res.json({ success: true, data: { user: updatedUser, url: avatarUrl } });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }

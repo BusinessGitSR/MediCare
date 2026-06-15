@@ -30,9 +30,9 @@ class Message extends Model<MessageAttributes, MessageCreationAttributes> implem
 Message.init(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    senderId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
-    receiverId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
-    appointmentId: { type: DataTypes.INTEGER, allowNull: true, references: { model: 'appointments', key: 'id' } },
+    senderId: { type: DataTypes.INTEGER, allowNull: false },
+    receiverId: { type: DataTypes.INTEGER, allowNull: false },
+    appointmentId: { type: DataTypes.INTEGER, allowNull: true },
     content: { type: DataTypes.TEXT, defaultValue: '' },
     messageType: { type: DataTypes.ENUM('text', 'image', 'file', 'video'), defaultValue: 'text' },
     fileUrl: { type: DataTypes.STRING(500), defaultValue: '' },

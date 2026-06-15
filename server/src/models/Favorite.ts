@@ -20,8 +20,8 @@ class Favorite extends Model<FavoriteAttributes, FavoriteCreationAttributes> imp
 Favorite.init(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    patientId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
-    doctorId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
+    patientId: { type: DataTypes.INTEGER, allowNull: false },
+    doctorId: { type: DataTypes.INTEGER, allowNull: false },
   },
   { sequelize, modelName: 'Favorite', tableName: 'favorites', indexes: [{ unique: true, fields: ['patientId', 'doctorId'] }] }
 );

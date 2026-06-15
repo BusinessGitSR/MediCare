@@ -48,8 +48,8 @@ class Appointment extends Model<AppointmentAttributes, AppointmentCreationAttrib
 Appointment.init(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    patientId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
-    doctorId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
+    patientId: { type: DataTypes.INTEGER, allowNull: false },
+    doctorId: { type: DataTypes.INTEGER, allowNull: false },
     appointmentDate: { type: DataTypes.DATE, allowNull: false },
     timeSlotStart: { type: DataTypes.STRING(20), allowNull: false },
     timeSlotEnd: { type: DataTypes.STRING(20), allowNull: false },

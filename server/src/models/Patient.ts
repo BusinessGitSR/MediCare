@@ -32,7 +32,7 @@ class Patient extends Model<PatientAttributes, PatientCreationAttributes> implem
 Patient.init(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    userId: { type: DataTypes.INTEGER, allowNull: false, unique: true, references: { model: 'users', key: 'id' } },
+    userId: { type: DataTypes.INTEGER, allowNull: false, unique: true },
     dateOfBirth: { type: DataTypes.DATE, allowNull: true },
     gender: { type: DataTypes.ENUM('male', 'female', 'other'), allowNull: true },
     bloodGroup: { type: DataTypes.STRING(10), allowNull: true },

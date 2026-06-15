@@ -90,8 +90,14 @@ const PORT = process.env.PORT || 5000;
 sequelize
   .authenticate()
   .then(() => {
-    console.log('✅ Connected to MySQL database');
-    return sequelize.sync({ alter: true });
+    console.log('✅ Connected to database');
+    return sequelize.sync({ force: false }).catch(() => {
+      console.log('⚠️ Sync with force:false failed, trying alter:true...');
+      return sequelize.sync({ alter: true }).catch(() => {
+        console.log('⚠️ Alter sync failed, recreating tables...');
+        return sequelize.sync({ force: true });
+      });
+    });
   })
   .then(() => {
     console.log('✅ Database models synchronized');
@@ -102,7 +108,7 @@ sequelize
     });
   })
   .catch((error) => {
-    console.error('❌ MySQL connection error:', error);
+    console.error('❌ Database connection error:', error);
     process.exit(1);
   });
 

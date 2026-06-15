@@ -32,8 +32,8 @@ class Notification extends Model<NotificationAttributes, NotificationCreationAtt
 Notification.init(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    recipientId: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'users', key: 'id' } },
-    senderId: { type: DataTypes.INTEGER, allowNull: true, references: { model: 'users', key: 'id' } },
+    recipientId: { type: DataTypes.INTEGER, allowNull: false },
+    senderId: { type: DataTypes.INTEGER, allowNull: true },
     type: { type: DataTypes.ENUM('appointment_booked', 'appointment_confirmed', 'appointment_cancelled', 'prescription_sent', 'new_message', 'system'), defaultValue: 'system' },
     title: { type: DataTypes.STRING(255), allowNull: false },
     message: { type: DataTypes.TEXT, allowNull: false },

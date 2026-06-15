@@ -62,7 +62,7 @@ class Doctor extends Model<DoctorAttributes, DoctorCreationAttributes> implement
 Doctor.init(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    userId: { type: DataTypes.INTEGER, allowNull: false, unique: true, references: { model: 'users', key: 'id' } },
+    userId: { type: DataTypes.INTEGER, allowNull: false, unique: true },
     specialization: { type: DataTypes.STRING(100), allowNull: false },
     experience: { type: DataTypes.INTEGER, defaultValue: 0 },
     qualification: { type: DataTypes.STRING(255), allowNull: false },

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
+import { getImageUrl } from '@/lib/doctorImages';
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -25,7 +26,7 @@ export default function Navbar() {
     const fetchUnread = async () => {
       try {
         const res = await api.get('/notifications/unread-count');
-        setUnreadCount(res.data.unreadCount);
+        setUnreadCount(res.data?.data?.count || res.data?.unreadCount || 0);
       } catch {}
     };
     fetchUnread();
@@ -132,7 +133,7 @@ export default function Navbar() {
                   <Link href="/profile" className="flex items-center space-x-2 hover:bg-gray-50 px-2 py-1 rounded-lg transition-colors">
                     <div className="w-8 h-8 bg-gradient-to-br from-primary-400 to-primary-600 rounded-full flex items-center justify-center shadow-sm overflow-hidden">
                       {user.avatar ? (
-                        <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
+                        <img src={getImageUrl(user.avatar)} alt={user.name} className="w-full h-full object-cover" />
                       ) : (
                         <span className="text-white font-medium text-sm">{user.name?.charAt(0)}</span>
                       )}

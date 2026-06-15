@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import api from '@/lib/api';
+import { getImageUrl } from '@/lib/doctorImages';
 
 // ==================== SHARED: Appointment Detail Modal ====================
 function AppointmentDetailModal({ appointment, onClose, userRole, onWritePrescription }: { appointment: any; onClose: () => void; userRole?: string; onWritePrescription?: () => void }) {
@@ -333,11 +334,100 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 // ==================== SHARED: Write Prescription Modal ====================
+
+// Common presets for easy input
+const COMMON_DIAGNOSES = [
+  'Acute Bronchitis', 'Acute Pharyngitis', 'Allergic Rhinitis', 'Anemia', 'Asthma',
+  'Bacterial Infection', 'Chickenpox', 'Chronic Kidney Disease', 'Common Cold', 'Conjunctivitis',
+  'COVID-19', 'Dengue Fever', 'Diabetes Mellitus', 'Diarrhea', 'Dysentery',
+  'Eczema', 'Fever (PUO)', 'Food Poisoning', 'Gastritis', 'Gastroenteritis',
+  'Gout', 'Headache / Migraine', 'Helicobacter Pylori Infection', 'Hepatitis B', 'Hepatitis C',
+  'Hypertension', 'Hyperthyroidism', 'Hypothyroidism', 'Influenza (Flu)', 'Iron Deficiency',
+  'Jaundice', 'Malaria', 'Pneumonia', 'Sinusitis', 'Skin Allergy',
+  'Tonsillitis', 'Typhoid Fever', 'Urinary Tract Infection (UTI)', 'Viral Fever', 'Vitamin D Deficiency',
+];
+
+const COMMON_SYMPTOMS = [
+  'Fever', 'Headache', 'Cough', 'Sore Throat', 'Runny Nose', 'Body Ache', 'Fatigue',
+  'Nausea', 'Vomiting', 'Diarrhea', 'Abdominal Pain', 'Chest Pain', 'Shortness of Breath',
+  'Dizziness', 'Loss of Appetite', 'Joint Pain', 'Back Pain', 'Skin Rash', 'Itching',
+  'Burning Sensation', 'Frequent Urination', 'Constipation', 'Bloating', 'Heartburn',
+  'Sneezing', 'Watery Eyes', 'Ear Pain', 'Toothache', 'Swelling', 'Weight Loss',
+];
+
+const COMMON_MEDICINES = [
+  { name: 'Paracetamol (Ace/Apacet)', dosage: '500mg 1+0+1', duration: '5 days', instructions: 'After meals' },
+  { name: 'Paracetamol 500mg', dosage: '500mg as needed (max 4x/day)', duration: '3-5 days', instructions: 'After meals' },
+  { name: 'Amoxicillin', dosage: '500mg 1+0+1', duration: '7 days', instructions: 'After meals' },
+  { name: 'Azithromycin (Azi)', dosage: '500mg 1× daily', duration: '3-5 days', instructions: '1 hour before meals (empty stomach)' },
+  { name: 'Ciprofloxacin', dosage: '500mg 1+0+1', duration: '5-7 days', instructions: 'After meals' },
+  { name: 'Cefixime (Taxim-O)', dosage: '200mg 1+0+1', duration: '5-7 days', instructions: 'After meals' },
+  { name: 'Omeprazole', dosage: '20mg 1× daily before breakfast', duration: '14 days', instructions: 'Before breakfast (empty stomach)' },
+  { name: 'Ranitidine (Zantac)', dosage: '150mg 1+0+1', duration: '14 days', instructions: 'Before meals' },
+  { name: 'Cetirizine (Alergeday)', dosage: '10mg 1× daily', duration: '7 days', instructions: 'At bedtime' },
+  { name: 'Loratadine (Loridin)', dosage: '10mg 1× daily', duration: '7 days', instructions: 'Any time' },
+  { name: 'Salbutamol (Ventolin)', dosage: '2mg 1+1+1', duration: '5 days', instructions: 'After meals' },
+  { name: 'Metformin', dosage: '500mg 1+0+1', duration: 'Ongoing', instructions: 'After meals' },
+  { name: 'Amlodipine (Amlip)', dosage: '5mg 1× daily', duration: 'Ongoing', instructions: 'Any time' },
+  { name: 'Losartan (Losartan)', dosage: '50mg 1× daily', duration: 'Ongoing', instructions: 'Any time' },
+  { name: 'Domperidone (Motilium)', dosage: '10mg 1+1+1', duration: '5 days', instructions: 'Before meals' },
+  { name: 'Oral Rehydration Saline (ORS)', dosage: 'As needed', duration: '3-5 days', instructions: 'After each loose motion' },
+  { name: 'Ibuprofen', dosage: '400mg 1+0+1', duration: '5 days', instructions: 'After meals' },
+  { name: 'Diclofenac Sodium (Voltaren)', dosage: '50mg 1+0+1', duration: '5 days', instructions: 'After meals' },
+  { name: 'Levothyroxine (Eltroxin)', dosage: '50mcg 1× daily', duration: 'Ongoing', instructions: 'Before breakfast (empty stomach)' },
+  { name: 'Montelukast (Montair)', dosage: '10mg 1× daily', duration: '14 days', instructions: 'At bedtime' },
+  { name: 'Metronidazole (Flagyl)', dosage: '400mg 1+0+1', duration: '5-7 days', instructions: 'After meals' },
+  { name: 'Cloxacillin', dosage: '500mg 1+1+1', duration: '7 days', instructions: '1 hour before meals (empty stomach)' },
+  { name: 'Pantoprazole (Pantoloc)', dosage: '40mg 1× daily before breakfast', duration: '14 days', instructions: 'Before breakfast (empty stomach)' },
+  { name: 'Multivitamin', dosage: '1 tablet daily', duration: '30 days', instructions: 'After meals' },
+  { name: 'Vitamin D3 (Sunban)', dosage: '60,000 IU 1× weekly', duration: '8 weeks', instructions: 'With milk/fatty food' },
+  { name: 'Iron + Folic Acid (Ferose-F)', dosage: '1 tablet daily', duration: '30 days', instructions: 'After meals' },
+  { name: 'Calcium + Vitamin D', dosage: '1 tablet daily', duration: '30 days', instructions: 'After meals' },
+  { name: 'Prednisolone', dosage: '5mg 1+1+1 (taper)', duration: 'As directed', instructions: 'After meals' },
+  { name: 'Chlorpheniramine', dosage: '4mg 1+0+1', duration: '5 days', instructions: 'After meals (causes drowsiness)' },
+  { name: 'Fluconazole', dosage: '150mg single dose', duration: '1 day', instructions: 'Any time' },
+];
+
+const COMMON_DOSAGES = [
+  '1+0+0', '0+0+1', '1+0+1', '1+1+1', '0+1+0', '1× daily', '2× daily', '3× daily',
+  '500mg 1+0+1', '500mg 1+1+1', '250mg 1+0+1', '500mg as needed (max 4x/day)',
+  '10mg 1× daily', '20mg 1× daily', '5mg 1× daily', '50mg 1× daily', '100mg 1× daily',
+  '1 tablet daily', '1 tablet 1+0+1', '1 tablet 1+1+1', '1 capsule 1+0+1',
+  '5ml 1+1+1', '10ml 1+0+1', 'As needed', 'As directed', 'Single dose',
+];
+
+const COMMON_DURATIONS = [
+  '3 days', '5 days', '7 days', '10 days', '14 days', '21 days', '30 days',
+  '5-7 days', '7-10 days', '2 weeks', '4 weeks', '6 weeks', '8 weeks',
+  '3 months', '6 months', 'Ongoing', 'As needed', 'Single dose', 'SOS (as needed)',
+];
+
+const COMMON_INSTRUCTIONS = [
+  'After meals', 'Before meals', 'With food', 'Empty stomach', 'At bedtime',
+  'Morning only', '1 hour before meals (empty stomach)', '2 hours after meals',
+  'After breakfast', 'Before breakfast', 'With milk', 'With plenty of water',
+  'Avoid alcohol', 'Do not crush/chew', 'Swallow whole', 'Dissolve in water',
+  'As needed for pain', 'As needed for fever', 'Causes drowsiness',
+];
+
+const COMMON_TESTS = [
+  'Complete Blood Count (CBC)', 'Blood Sugar (Fasting)', 'Blood Sugar (Random)', 'HbA1c',
+  'Liver Function Test (LFT)', 'Kidney Function Test (KFT)', 'Urine Routine', 'Urine Culture',
+  'Lipid Profile', 'Thyroid Profile (T3, T4, TSH)', 'X-Ray Chest', 'ECG', 'ESR', 'CRP',
+  'Dengue NS1 Ag', 'Dengue IgM/IgG', 'Malaria Antigen Test', 'Widal Test', 'Blood Culture',
+  'Stool Routine', 'Stool Culture', 'Serum Electrolytes', 'Serum Calcium', 'Uric Acid',
+  'Vitamin D', 'Vitamin B12', 'Iron Studies', 'HBsAg (Hepatitis B)', 'Anti-HCV (Hepatitis C)',
+  'HIV Screening', 'CT Scan Brain', 'MRI Brain', 'Ultrasound Abdomen', 'PFT (Pulmonary Function)',
+  'Bleeding Time / Clotting Time', 'Prothrombin Time (PT/INR)', 'Chest X-Ray (PA View)',
+];
+
 function PrescriptionFormModal({ appointment, onClose, onSuccess }: { appointment: any; onClose: () => void; onSuccess: () => void }) {
   const [diagnosis, setDiagnosis] = useState('');
+  const [showDiagnosisDropdown, setShowDiagnosisDropdown] = useState(false);
   const [symptomInput, setSymptomInput] = useState('');
   const [symptoms, setSymptoms] = useState<string[]>([]);
   const [medicines, setMedicines] = useState<{ name: string; dosage: string; duration: string; instructions: string }[]>([{ name: '', dosage: '', duration: '', instructions: '' }]);
+  const [showMedDropdown, setShowMedDropdown] = useState<number | null>(null);
   const [testInput, setTestInput] = useState('');
   const [tests, setTests] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
@@ -345,13 +435,15 @@ function PrescriptionFormModal({ appointment, onClose, onSuccess }: { appointmen
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const addSymptom = () => {
-    if (symptomInput.trim()) { setSymptoms([...symptoms, symptomInput.trim()]); setSymptomInput(''); }
+  const addSymptom = (val?: string) => {
+    const v = val || symptomInput;
+    if (v.trim() && !symptoms.includes(v.trim())) { setSymptoms([...symptoms, v.trim()]); if (!val) setSymptomInput(''); }
   };
   const removeSymptom = (i: number) => setSymptoms(symptoms.filter((_, idx) => idx !== i));
 
-  const addTest = () => {
-    if (testInput.trim()) { setTests([...tests, testInput.trim()]); setTestInput(''); }
+  const addTest = (val?: string) => {
+    const v = val || testInput;
+    if (v.trim() && !tests.includes(v.trim())) { setTests([...tests, v.trim()]); if (!val) setTestInput(''); }
   };
   const removeTest = (i: number) => setTests(tests.filter((_, idx) => idx !== i));
 
@@ -359,6 +451,12 @@ function PrescriptionFormModal({ appointment, onClose, onSuccess }: { appointmen
   const removeMedicine = (i: number) => setMedicines(medicines.filter((_, idx) => idx !== i));
   const updateMedicine = (i: number, field: string, value: string) => {
     const updated = [...medicines]; updated[i] = { ...updated[i], [field]: value }; setMedicines(updated);
+  };
+  const selectMedicinePreset = (i: number, med: typeof COMMON_MEDICINES[0]) => {
+    const updated = [...medicines];
+    updated[i] = { name: med.name, dosage: med.dosage, duration: med.duration, instructions: med.instructions };
+    setMedicines(updated);
+    setShowMedDropdown(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -385,6 +483,11 @@ function PrescriptionFormModal({ appointment, onClose, onSuccess }: { appointmen
     } finally { setSaving(false); }
   };
 
+  const filteredDiagnoses = COMMON_DIAGNOSES.filter(d => d.toLowerCase().includes(diagnosis.toLowerCase())).slice(0, 8);
+  const filteredSymptoms = COMMON_SYMPTOMS.filter(s => !symptoms.includes(s) && s.toLowerCase().includes(symptomInput.toLowerCase())).slice(0, 8);
+  const filteredTests = COMMON_TESTS.filter(t => !tests.includes(t) && t.toLowerCase().includes(testInput.toLowerCase())).slice(0, 8);
+  const filteredMeds = (query: string) => COMMON_MEDICINES.filter(m => m.name.toLowerCase().includes(query.toLowerCase())).slice(0, 6);
+
   return (
     <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
@@ -402,19 +505,36 @@ function PrescriptionFormModal({ appointment, onClose, onSuccess }: { appointmen
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">{error}</div>}
 
-          {/* Diagnosis */}
-          <div>
+          {/* Diagnosis - with searchable dropdown */}
+          <div className="relative">
             <label className="block text-sm font-semibold text-gray-700 mb-1.5">Diagnosis *</label>
-            <input required value={diagnosis} onChange={e => setDiagnosis(e.target.value)} className="input-field" placeholder="e.g., Acute bronchitis, Hypertension..." />
+            <input required value={diagnosis} onChange={e => { setDiagnosis(e.target.value); setShowDiagnosisDropdown(true); }} onFocus={() => setShowDiagnosisDropdown(true)} onBlur={() => setTimeout(() => setShowDiagnosisDropdown(false), 200)} className="input-field" placeholder="Type or select diagnosis..." />
+            {showDiagnosisDropdown && diagnosis.length > 0 && filteredDiagnoses.length > 0 && (
+              <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                {filteredDiagnoses.map((d) => (
+                  <button key={d} type="button" onMouseDown={() => { setDiagnosis(d); setShowDiagnosisDropdown(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-primary-50 hover:text-primary-700 transition-colors border-b border-gray-50 last:border-0">{d}</button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Symptoms */}
+          {/* Symptoms - with quick-select chips */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5">Symptoms</label>
             <div className="flex gap-2 mb-2">
               <input value={symptomInput} onChange={e => setSymptomInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addSymptom())} className="input-field flex-1" placeholder="Type symptom and press Enter" />
-              <button type="button" onClick={addSymptom} className="px-4 py-2.5 bg-primary-100 text-primary-700 rounded-xl text-sm font-medium hover:bg-primary-200">Add</button>
+              <button type="button" onClick={() => addSymptom()} className="px-4 py-2.5 bg-primary-100 text-primary-700 rounded-xl text-sm font-medium hover:bg-primary-200">Add</button>
             </div>
+            {symptomInput.length > 0 && filteredSymptoms.length > 0 && (
+              <div className="mb-2">
+                <p className="text-xs text-gray-400 mb-1.5">Suggestions — click to add:</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {filteredSymptoms.map((s) => (
+                    <button key={s} type="button" onClick={() => addSymptom(s)} className="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-lg text-xs font-medium hover:bg-blue-100 transition-colors">+ {s}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             {symptoms.length > 0 && (
               <div className="flex flex-wrap gap-2">{symptoms.map((s, i) => (
                 <span key={i} className="inline-flex items-center gap-1 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm">{s}<button type="button" onClick={() => removeSymptom(i)} className="ml-1 text-blue-400 hover:text-blue-600">×</button></span>
@@ -422,20 +542,57 @@ function PrescriptionFormModal({ appointment, onClose, onSuccess }: { appointmen
             )}
           </div>
 
-          {/* Medicines */}
+          {/* Medicines - with preset selector, dropdowns */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5">Medicines *</label>
             <div className="space-y-3">
               {medicines.map((med, i) => (
                 <div key={i} className="bg-gray-50 rounded-xl p-4 relative">
-                  {medicines.length > 1 && (
-                    <button type="button" onClick={() => removeMedicine(i)} className="absolute top-2 right-2 w-6 h-6 flex items-center justify-center rounded-full bg-red-100 text-red-600 hover:bg-red-200 text-xs font-bold">×</button>
-                  )}
-                  <div className="grid grid-cols-2 gap-3">
-                    <input value={med.name} onChange={e => updateMedicine(i, 'name', e.target.value)} className="input-field text-sm" placeholder="Medicine name *" />
-                    <input value={med.dosage} onChange={e => updateMedicine(i, 'dosage', e.target.value)} className="input-field text-sm" placeholder="Dosage (e.g., 500mg twice daily) *" />
-                    <input value={med.duration} onChange={e => updateMedicine(i, 'duration', e.target.value)} className="input-field text-sm" placeholder="Duration (e.g., 7 days)" />
-                    <input value={med.instructions} onChange={e => updateMedicine(i, 'instructions', e.target.value)} className="input-field text-sm" placeholder="Instructions (e.g., after meals)" />
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-bold text-primary-600 bg-primary-50 px-2 py-0.5 rounded-full">Medicine #{i + 1}</span>
+                    {medicines.length > 1 && (
+                      <button type="button" onClick={() => removeMedicine(i)} className="w-6 h-6 flex items-center justify-center rounded-full bg-red-100 text-red-600 hover:bg-red-200 text-xs font-bold">×</button>
+                    )}
+                  </div>
+                  {/* Medicine Name with autocomplete */}
+                  <div className="relative mb-3">
+                    <input value={med.name} onChange={e => { updateMedicine(i, 'name', e.target.value); setShowMedDropdown(i); }} onFocus={() => setShowMedDropdown(i)} onBlur={() => setTimeout(() => setShowMedDropdown(null), 200)} className="input-field text-sm" placeholder="Type medicine name or select from list *" />
+                    {showMedDropdown === i && med.name.length > 0 && filteredMeds(med.name).length > 0 && (
+                      <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-56 overflow-y-auto">
+                        {filteredMeds(med.name).map((m) => (
+                          <button key={m.name} type="button" onMouseDown={() => selectMedicinePreset(i, m)} className="w-full text-left px-4 py-2.5 hover:bg-primary-50 transition-colors border-b border-gray-50 last:border-0">
+                            <p className="text-sm font-medium text-gray-900">{m.name}</p>
+                            <p className="text-xs text-gray-500">{m.dosage} • {m.duration} • {m.instructions}</p>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {/* Dosage dropdown */}
+                    <div className="relative">
+                      <label className="text-[10px] font-semibold text-gray-400 uppercase mb-1 block">Dosage *</label>
+                      <input value={med.dosage} onChange={e => updateMedicine(i, 'dosage', e.target.value)} className="input-field text-sm" placeholder="e.g., 500mg 1+0+1" list={`dosage-list-${i}`} />
+                      <datalist id={`dosage-list-${i}`}>
+                        {COMMON_DOSAGES.map(d => <option key={d} value={d} />)}
+                      </datalist>
+                    </div>
+                    {/* Duration dropdown */}
+                    <div className="relative">
+                      <label className="text-[10px] font-semibold text-gray-400 uppercase mb-1 block">Duration</label>
+                      <input value={med.duration} onChange={e => updateMedicine(i, 'duration', e.target.value)} className="input-field text-sm" placeholder="e.g., 7 days" list={`duration-list-${i}`} />
+                      <datalist id={`duration-list-${i}`}>
+                        {COMMON_DURATIONS.map(d => <option key={d} value={d} />)}
+                      </datalist>
+                    </div>
+                    {/* Instructions dropdown */}
+                    <div className="relative">
+                      <label className="text-[10px] font-semibold text-gray-400 uppercase mb-1 block">Instructions</label>
+                      <input value={med.instructions} onChange={e => updateMedicine(i, 'instructions', e.target.value)} className="input-field text-sm" placeholder="e.g., After meals" list={`instructions-list-${i}`} />
+                      <datalist id={`instructions-list-${i}`}>
+                        {COMMON_INSTRUCTIONS.map(ins => <option key={ins} value={ins} />)}
+                      </datalist>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -443,13 +600,26 @@ function PrescriptionFormModal({ appointment, onClose, onSuccess }: { appointmen
             <button type="button" onClick={addMedicine} className="mt-2 px-4 py-2 border-2 border-dashed border-primary-300 text-primary-600 rounded-xl text-sm font-medium hover:bg-primary-50 w-full">+ Add Another Medicine</button>
           </div>
 
-          {/* Tests */}
+          {/* Tests - with quick-select chips */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5">Recommended Tests</label>
             <div className="flex gap-2 mb-2">
-              <input value={testInput} onChange={e => setTestInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addTest())} className="input-field flex-1" placeholder="Type test name and press Enter" />
-              <button type="button" onClick={addTest} className="px-4 py-2.5 bg-primary-100 text-primary-700 rounded-xl text-sm font-medium hover:bg-primary-200">Add</button>
+              <input value={testInput} onChange={e => setTestInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addTest())} className="input-field flex-1" placeholder="Type test name and press Enter" list="test-datalist" />
+              <button type="button" onClick={() => addTest()} className="px-4 py-2.5 bg-primary-100 text-primary-700 rounded-xl text-sm font-medium hover:bg-primary-200">Add</button>
             </div>
+            <datalist id="test-datalist">
+              {COMMON_TESTS.map(t => <option key={t} value={t} />)}
+            </datalist>
+            {testInput.length > 0 && filteredTests.length > 0 && (
+              <div className="mb-2">
+                <p className="text-xs text-gray-400 mb-1.5">Quick add — click to add:</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {filteredTests.map((t) => (
+                    <button key={t} type="button" onClick={() => addTest(t)} className="px-2.5 py-1 bg-purple-50 text-purple-600 rounded-lg text-xs font-medium hover:bg-purple-100 transition-colors">+ {t}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             {tests.length > 0 && (
               <div className="flex flex-wrap gap-2">{tests.map((t, i) => (
                 <span key={i} className="inline-flex items-center gap-1 px-3 py-1 bg-purple-50 text-purple-700 rounded-full text-sm">{t}<button type="button" onClick={() => removeTest(i)} className="ml-1 text-purple-400 hover:text-purple-600">×</button></span>
@@ -925,8 +1095,10 @@ function PharmacistDashboard({ user }: { user: any }) {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: '', genericName: '', category: '', price: '', description: '', manufacturer: '', dosageForm: '', stock: '', inStock: true, requiresPrescription: false });
+  const [form, setForm] = useState({ name: '', genericName: '', category: '', price: '', description: '', manufacturer: '', dosageForm: '', stock: '', inStock: true, requiresPrescription: false, image: '' });
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const medicineImageRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { fetchMedicines(); }, []);
 
@@ -936,13 +1108,27 @@ function PharmacistDashboard({ user }: { user: any }) {
   };
 
   const resetForm = () => {
-    setForm({ name: '', genericName: '', category: '', price: '', description: '', manufacturer: '', dosageForm: '', stock: '', inStock: true, requiresPrescription: false });
+    setForm({ name: '', genericName: '', category: '', price: '', description: '', manufacturer: '', dosageForm: '', stock: '', inStock: true, requiresPrescription: false, image: '' });
     setEditingId(null); setShowForm(false);
   };
 
   const handleEdit = (med: any) => {
-    setForm({ name: med.name || '', genericName: med.genericName || '', category: med.category || '', price: med.price?.toString() || '', description: med.description || '', manufacturer: med.manufacturer || '', dosageForm: med.dosageForm || '', stock: med.stock?.toString() || '', inStock: med.inStock !== false, requiresPrescription: med.requiresPrescription || false });
+    setForm({ name: med.name || '', genericName: med.genericName || '', category: med.category || '', price: med.price?.toString() || '', description: med.description || '', manufacturer: med.manufacturer || '', dosageForm: med.dosageForm || '', stock: med.stock?.toString() || '', inStock: med.inStock !== false, requiresPrescription: med.requiresPrescription || false, image: med.image || '' });
     setEditingId(med._id); setShowForm(true);
+  };
+
+  const handleMedicineImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { alert('Image must be under 5MB'); return; }
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      const res = await api.post('/medicines/upload-image', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+      setForm(prev => ({ ...prev, image: res.data.data.url }));
+    } catch (err) { console.error('Failed to upload image'); alert('Failed to upload image'); }
+    finally { setUploadingImage(false); }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -1004,6 +1190,32 @@ function PharmacistDashboard({ user }: { user: any }) {
                 <div><label className="block text-sm font-medium text-gray-700 mb-1">Stock Quantity *</label><input required type="number" value={form.stock} onChange={e => setForm({...form, stock: e.target.value})} className="input-field" placeholder="0" /></div>
               </div>
               <div><label className="block text-sm font-medium text-gray-700 mb-1">Description</label><textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="input-field" rows={3} placeholder="Medicine description..." /></div>
+              {/* Image Upload */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Medicine Image</label>
+                <div className="flex items-center space-x-4">
+                  {form.image ? (
+                    <div className="relative group">
+                      <img src={getImageUrl(form.image)} alt="Medicine" className="w-20 h-20 rounded-xl object-cover border-2 border-gray-200" />
+                      <button type="button" onClick={() => setForm({...form, image: ''})} className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full text-xs flex items-center justify-center hover:bg-red-600 shadow">×</button>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => medicineImageRef.current?.click()} className="w-20 h-20 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center hover:border-primary-400 hover:bg-primary-50 transition-colors cursor-pointer">
+                      {uploadingImage ? <div className="animate-spin w-5 h-5 border-2 border-primary-600 border-t-transparent rounded-full"></div> : <>
+                        <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                        <span className="text-xs text-gray-400 mt-1">Upload</span>
+                      </>}
+                    </button>
+                  )}
+                  <div>
+                    <button type="button" onClick={() => medicineImageRef.current?.click()} disabled={uploadingImage} className="text-sm text-primary-600 font-medium hover:text-primary-700">
+                      {uploadingImage ? 'Uploading...' : 'Choose Image'}
+                    </button>
+                    <p className="text-xs text-gray-400 mt-1">JPG, PNG, WebP. Max 5MB</p>
+                  </div>
+                  <input ref={medicineImageRef} type="file" accept="image/*" onChange={handleMedicineImageUpload} className="hidden" />
+                </div>
+              </div>
               <div className="flex items-center space-x-6">
                 <label className="flex items-center space-x-2 cursor-pointer"><input type="checkbox" checked={form.inStock} onChange={e => setForm({...form, inStock: e.target.checked})} className="w-4 h-4 text-primary-600 rounded" /><span className="text-sm text-gray-700">In Stock</span></label>
                 <label className="flex items-center space-x-2 cursor-pointer"><input type="checkbox" checked={form.requiresPrescription} onChange={e => setForm({...form, requiresPrescription: e.target.checked})} className="w-4 h-4 text-primary-600 rounded" /><span className="text-sm text-gray-700">Requires Prescription</span></label>
@@ -1029,6 +1241,7 @@ function PharmacistDashboard({ user }: { user: any }) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b-2 border-gray-200 bg-gray-50">
+                <th className="text-left py-3 px-2 font-semibold text-gray-600">Image</th>
                 <th className="text-left py-3 px-2 font-semibold text-gray-600">Name</th>
                 <th className="text-left py-3 px-2 font-semibold text-gray-600">Category</th>
                 <th className="text-left py-3 px-2 font-semibold text-gray-600">Price</th>
@@ -1039,9 +1252,16 @@ function PharmacistDashboard({ user }: { user: any }) {
               <tbody>
                 {medicines.map((med: any) => (
                   <tr key={med._id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <td className="py-3 px-2">
+                      {med.image ? (
+                        <img src={getImageUrl(med.image)} alt={med.name} className="w-10 h-10 rounded-lg object-cover border border-gray-200" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 text-lg">💊</div>
+                      )}
+                    </td>
                     <td className="py-3 px-2"><div><span className="font-medium">{med.name}</span></div><div className="text-xs text-gray-400">{med.genericName}</div></td>
                     <td className="py-3 px-2 text-gray-600">{med.category}</td>
-                    <td className="py-3 px-2 font-medium">৳{med.price}</td>
+                    <td className="py-3 px-2 font-medium">৳{Number(med.price).toFixed(2)}</td>
                     <td className="py-3 px-2">{med.stock || 0}</td>
                     <td className="py-3 px-2"><span className={'px-2 py-1 rounded-full text-xs font-medium ' + (med.inStock ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700')}>{med.inStock ? 'In Stock' : 'Out of Stock'}</span></td>
                     <td className="py-3 px-2"><div className="flex space-x-1"><button onClick={() => handleEdit(med)} className="px-2.5 py-1 bg-primary-100 text-primary-700 rounded-lg text-xs font-medium hover:bg-primary-200">Edit</button><button onClick={() => handleDelete(med._id)} className="px-2.5 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-medium hover:bg-red-200">Delete</button></div></td>
@@ -1086,7 +1306,7 @@ export default function DashboardPage() {
         </div>
         <Link href="/profile" className="flex items-center space-x-2 bg-white border border-gray-200 rounded-xl px-4 py-2.5 hover:border-primary-300 hover:shadow-sm transition-all">
           <div className="w-8 h-8 bg-gradient-to-br from-primary-400 to-primary-600 rounded-full flex items-center justify-center overflow-hidden">
-            {user.avatar ? <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" /> : <span className="text-white font-medium text-sm">{user.name?.charAt(0)}</span>}
+            {user.avatar ? <img src={getImageUrl(user.avatar)} alt={user.name} className="w-full h-full object-cover" /> : <span className="text-white font-medium text-sm">{user.name?.charAt(0)}</span>}
           </div>
           <span className="text-sm font-medium text-gray-700">My Profile</span>
         </Link>
